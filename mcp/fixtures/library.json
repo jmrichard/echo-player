@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "fixture": "Synthetic test catalog only, never production fallback",
+  "albums": [
+    {"id":"first","title":"First Light","artist":"Echo Artist","url":"albums/first/","cover":{"unknown":"ignored"},"tracks":[
+      {"id":"first-01","number":1,"title":"Sunrise","artist":"Echo Artist","duration":123.5,"url":"albums/first/#track-1","audio":{"source":"/private/audio.wav","token":"fixture-secret"},"cards":[{"private":"ignored"}]},
+      {"id":"first-02","number":2,"title":"Blue Moon","duration":90,"url":"albums/first/#track-2"}
+    ]},
+    {"id":"second","title":"Night Sky","artist":"Other Artist","url":"https://music.example.org/echo/albums/second/","cover":null,"tracks":[
+      {"id":"second-01","number":1,"title":"Moon Song","artist":"Guest","duration":180,"url":"albums/second/#track-1"}
+    ]}
+  ]
+}

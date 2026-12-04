@@ -1,0 +1,20 @@
+{
+  "_comment": "Copy to config/echo.json (git-ignored) or point ECHO_CONFIG at a file outside the repo. Every value below is a placeholder.",
+  "public_origin": "https://music.example.org",
+  "base_path": "/echo/",
+  "site_name": "Echo",
+  "private_dir": "/var/lib/echo-private",
+  "auth_user": "listener",
+  "live": {
+    "upstream": "http://127.0.0.1:8088",
+    "title": "Live Radio",
+    "source_label": "radio.example.org"
+  },
+  "build": {
+    "source_dir": "/path/to/flac-masters",
+    "import_dir": "imports/delivery64"
+  },
+  "preview": {
+    "live_segment": ""
+  }
+}

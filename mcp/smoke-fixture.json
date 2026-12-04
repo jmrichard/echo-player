@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "protocolVersion": "2025-11-25",
+  "tools": [
+    "get_album",
+    "get_track",
+    "list_albums",
+    "list_tracks",
+    "search_tracks"
+  ],
+  "called": [
+    "get_album",
+    "get_track",
+    "list_albums",
+    "list_tracks",
+    "search_tracks"
+  ],
+  "albums": 2,
+  "tracks": 3,
+  "page_urls": 5,
+  "catalog_unchanged": true
+}

@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "backgrounds": [
+    {
+      "id": "stripes",
+      "label": "Placeholder diagonal stripes",
+      "asset": null,
+      "sourcePath": null,
+      "sha256": null
+    },
+    {
+      "id": "dots",
+      "label": "Placeholder dot grid",
+      "asset": null,
+      "sourcePath": null,
+      "sha256": null
+    }
+  ],
+  "tracks": {
+    "1": [
+      {
+        "backgroundId": "stripes",
+        "path": "artwork/01.png"
+      },
+      {
+        "backgroundId": "dots",
+        "path": "artwork/dots/01.png"
+      }
+    ],
+    "2": [
+      {
+        "backgroundId": "stripes",
+        "path": "artwork/02.png"
+      },
+      {
+        "backgroundId": "dots",
+        "path": "artwork/dots/02.png"
+      }
+    ],
+    "3": [
+      {
+        "backgroundId": "stripes",
+        "path": "artwork/03.png"
+      },
+      {
+        "backgroundId": "dots",
+        "path": "artwork/dots/03.png"
+      }
+    ],
+    "4": [
+      {
+        "backgroundId": "stripes",
+        "path": "artwork/04.png"
+      },
+      {
+        "backgroundId": "dots",
+        "path": "artwork/dots/04.png"
+      }
+    ],
+    "5": [
+      {
+        "backgroundId": "stripes",
+        "path": "artwork/05.png"
+      },
+      {
+        "backgroundId": "dots",
+        "path": "artwork/dots/05.png"
+      }
+    ],
+    "6": [
+      {
+        "backgroundId": "stripes",
+        "path": "artwork/06.png"
+      },
+      {
+        "backgroundId": "dots",
+        "path": "artwork/dots/06.png"
+      }
+    ],
+    "7": [
+      {
+        "backgroundId": "stripes",
+        "path": "artwork/07.png"
+      },
+      {
+        "backgroundId": "dots",
+        "path": "artwork/dots/07.png"
+      }
+    ],
+    "8": [
+      {
+        "backgroundId": "stripes",
+        "path": "artwork/08.png"
+      },
+      {
+        "backgroundId": "dots",
+        "path": "artwork/dots/08.png"
+      }
+    ]
+  }
+}

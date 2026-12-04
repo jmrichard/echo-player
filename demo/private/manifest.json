@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "downloadsEnabled": false,
+  "albums": {
+    "demo-sessions": {
+      "tracks": {
+        "01-opening-tone": {
+          "file": "demo-sessions/01-opening-tone.mp3",
+          "version": "demo-v1"
+        },
+        "02-second-light": {
+          "file": "demo-sessions/02-second-light.mp3",
+          "version": "demo-v1"
+        },
+        "03-quiet-field": {
+          "file": "demo-sessions/03-quiet-field.mp3",
+          "version": "demo-v1"
+        },
+        "04-paper-moon-signal": {
+          "file": "demo-sessions/04-paper-moon-signal.mp3",
+          "version": "demo-v1"
+        },
+        "05-slow-bicycle": {
+          "file": "demo-sessions/05-slow-bicycle.mp3",
+          "version": "demo-v1"
+        },
+        "06-window-weather": {
+          "file": "demo-sessions/06-window-weather.mp3",
+          "version": "demo-v1"
+        },
+        "07-low-tide-hum": {
+          "file": "demo-sessions/07-low-tide-hum.mp3",
+          "version": "demo-v1"
+        },
+        "08-last-call": {
+          "file": "demo-sessions/08-last-call.mp3",
+          "version": "demo-v1"
+        }
+      }
+    }
+  }
+}
