@@ -66,13 +66,13 @@ function live_fetch(string $upstream,string $kind,string $name): string {
     if($kind==='art'&&(!str_starts_with($body,"\x89PNG\r\n\x1a\n")||!($size=@getimagesizefromstring($body))||$size[0]>2048||$size[1]>2048))throw new RuntimeException('art',502);
     return $body;
 }
-function echo_live(string $private,string $authUser,string $upstream): void {
+function echo_live(string $private,?array $who,string $upstream): void {
     header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');header('X-Content-Type-Options: nosniff');
     try {
         if(!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true))throw new RuntimeException('method',405);
-        if(PHP_SAPI!=='apache2handler'||$authUser===''||($_SERVER['REMOTE_USER']??'')!==$authUser||strtolower($_SERVER['AUTH_TYPE']??'')!=='basic'||($_SERVER['HTTPS']??'')!=='on')throw new RuntimeException('auth',403);
+        if(!$who)throw new RuntimeException('auth',401);
         $q=$_GET;foreach($q as $v)if(!is_string($v))throw new RuntimeException('query',400);
-        $key=file_get_contents($private.'/signing.key');if(strlen($key)!==32)throw new RuntimeException('key',503);
+        $key=file_get_contents($private.'/signing.key');if(strlen($key)!==32)throw new RuntimeException('key',503);$key=echo_grant_key($key,$who);
         if(($q['action']??'')==='issue') {
             if($q!==['station'=>'radio','action'=>'issue'])throw new RuntimeException('station',400);
             $expiry=time()+180;$out=['expires'=>$expiry,'downloadsEnabled'=>false];
@@ -85,5 +85,5 @@ function echo_live(string $private,string $authUser,string $upstream): void {
             $mime=['playlist'=>'application/vnd.apple.mpegurl','segment'=>'video/mp2t','metadata'=>'application/json','art'=>'image/png'][$kind];
         }
         header('Content-Type: '.$mime);header('Content-Length: '.strlen($body));if($_SERVER['REQUEST_METHOD']==='GET')echo $body;
-    } catch(Throwable $e) { $code=$e->getCode();http_response_code(in_array($code,[400,403,404,405,502,503],true)?$code:503);header('Content-Length: 0'); }
+    } catch(Throwable $e) { $code=$e->getCode();http_response_code(in_array($code,[400,401,403,404,405,502,503],true)?$code:503);if($code===401)header('WWW-Authenticate: Bearer');header('Content-Length: 0'); }
 }

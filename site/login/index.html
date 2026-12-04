@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>Sign in | Echo</title><meta name="theme-color" content="#f7edd5" data-light="#f7edd5" data-dark="#261e17"><link rel="manifest" href="/echo/app.webmanifest" crossorigin="use-credentials"><link rel="apple-touch-icon" href="/echo/icons/apple-touch-icon.png"><script src="/echo/theme.js"></script><link rel="stylesheet" href="/echo/style.css"><script defer src="/echo/login.js"></script></head><body><main><header><a href="/echo/">echo<span>The private listening catalog</span></a></header><div id="content" tabindex="-1">
+<section id="signin" class="intro" hidden><h1>Sign in</h1>
+<form id="login-form" novalidate><p><label>Name<br><input id="name" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label></p><p><label>Password<br><input id="password" name="password" type="password" autocomplete="current-password" maxlength="1024" required></label></p><p><button class="primary" type="submit">Sign in</button></p></form></section>
+<section id="account" class="intro" hidden><h1>Account</h1><p>Signed in as <b id="who"></b>.</p><p><a href="/echo/">Back to the library →</a></p>
+<h2>Signed-in devices</h2><ul id="sessions"></ul>
+<p><button id="logout" type="button">Sign out</button> <button id="logout-all" type="button">Sign out everywhere</button></p></section>
+<section id="shared" class="intro" hidden><h1>Account</h1><p>This server uses one shared login. There is nothing to manage here.</p><p><a href="/echo/">Back to the library →</a></p></section>
+<p id="login-status" role="status"></p></div></main></body></html>
