@@ -3,7 +3,7 @@
 'use strict';
 /* One shared audio element; no station connection before an explicit Play. */
 let liveMode=false,liveHls=null,liveGeneration=0,liveTimer=null,liveRenewTimer=null,liveGrant=null;
-function liveControls(on){audio.controls=!on;for(const id of ['previous','next','shuffle','repeat'])$('#'+id).disabled=on;$('#live-volume').hidden=!on;if(on)$('#download').hidden=true;}
+function liveControls(on){audio.controls=!on;if(typeof sessionSeekable==='function')sessionSeekable(!on);for(const id of ['previous','next','shuffle','repeat'])$('#'+id).disabled=on;$('#live-volume').hidden=!on;if(on)$('#download').hidden=true;}
 /* Lobster inserts ride in HLS as EXT-X-DATERANGE (CLASS="lobster.insert", the only class live.php passes).
    hls.js (enableDateRangeMetadataCues, default on in the light build) and Safari native both add one cue per
    X- attribute to a hidden metadata track: cue.id = DATERANGE ID, cue.value = {key:'X-TITLE',data:title}.

@@ -15,6 +15,9 @@ endpoints, built for a handful of listeners behind HTTP Basic authentication.
 - Optional owner editor (`editor/`) for catalog metadata and covers, with revisions,
   preview, publish and rollback.
 - Read-only stdio MCP server (`mcp/`) for catalog discovery.
+- Installable web app: manifest, app-shell service worker (never audio, catalog or pages),
+  Install button where the browser offers one, and lock-screen Media Session controls
+  (play, pause, stop, previous, next, seek, 10 s skips, position state).
 
 This repository ships a **silent demo catalog**: placeholder cover and cards, eight
 track entries, and no audio files. Pressing Play on a demo track fails cleanly until
@@ -58,7 +61,8 @@ Requires Python 3.11+ with Pillow, Node.js 18+, PHP 8.1+ (for tests).
 
 ```sh
 python3 tools/make_demo.py       # placeholder cover, cards, catalog JSON
-python3 tools/library.py         # HTML pages, social images, pages.json
+python3 tools/make_icons.py      # generic radio app icons (then: exiftool -all= -overwrite_original site/icons/*.png)
+python3 tools/library.py         # HTML pages, social images, pages.json, sw.js VERSION stamp
 node tools/make_life_gif.js --out site/life-fallback.gif
 node tools/make_life_gif.js --dark --out site/life-fallback-dark.gif
 python3 tools/preview.py         # http://127.0.0.1:8769/echo/ (static preview)
@@ -70,6 +74,12 @@ python3 tools/preview.py         # http://127.0.0.1:8769/echo/ (static preview)
 2. Copy `server/*.php`, a `manifest.json`, `signing.key` (32 random bytes) and
    `audio/` into `private_dir`, outside the web root, readable by the PHP user only.
 3. Point `ECHO_CONFIG` at your config. Deny direct access to `media/` and `manifest.json`.
+4. Installable app: serve `app.webmanifest` as `application/manifest+json`
+   (Apache: `AddType application/manifest+json .webmanifest`) and `sw.js` with
+   `Cache-Control: no-cache`. Install and the service worker need HTTPS. The manifest link
+   uses `crossorigin="use-credentials"` so it is fetched with the Basic-auth login.
+   After changing any file in `sw.js`'s `SHELL` list, run `python3 tools/pwa.py`
+   (`library.py` does this) so browsers pick up the new shell.
 
 ## Tests
 
@@ -77,6 +87,7 @@ python3 tools/preview.py         # http://127.0.0.1:8769/echo/ (static preview)
 mkdir -p evidence                      # some tests write JSON results here (git-ignored)
 node tools/test_player.js && node tools/test_life.js && node tools/test_text_life.js
 node tools/test_theme.js && node tools/test_life_gif.js && node tools/test_live_meta.js site/live.js
+node tools/test_pwa.js                 # manifest, icons, service worker, install prompt, Media Session
 php -d zend.assertions=1 -d assert.exception=1 tools/test_live.php server/live.php
 (cd tools && python3 test_presentation.py && python3 test_library.py)
 (cd editor && python3 -m unittest test_core test_original_png)
