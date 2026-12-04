@@ -10,12 +10,12 @@ function echo_allowed(array $m,array $a,array $t): bool {
     foreach ([$m,$a,$t] as $level) if (array_key_exists('downloadsEnabled',$level) && !is_bool($level['downloadsEnabled'])) return false;
     return $t['downloadsEnabled'] ?? $a['downloadsEnabled'] ?? $m['downloadsEnabled'] ?? false;
 }
-function echo_delivery(string $private,string $authUser): void {
+function echo_delivery(string $private,?array $who): void {
     header('Cache-Control: private, no-store'); header('Referrer-Policy: no-referrer'); header('X-Content-Type-Options: nosniff');
     $fail=function(int $code) { http_response_code($code); header('Content-Length: 0'); exit; };
     if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {header('Allow: GET, HEAD');$fail(405);}
-    // REMOTE_USER/AUTH_TYPE are Apache's authenticated request state, NOT HTTP_* headers.
-    if (PHP_SAPI !== 'apache2handler' || ($authUser==='' || ($_SERVER['REMOTE_USER']??'') !== $authUser) || strtolower($_SERVER['AUTH_TYPE']??'') !== 'basic' || ($_SERVER['HTTPS']??'') !== 'on') $fail(403);
+    // $who comes from echo_identity(): Apache Basic state or a server-side session, never a header claim.
+    if (!$who) {header('WWW-Authenticate: Bearer');$fail(401);}
     // Owner publication atomically switches a shared release symlink. PHP workers
     // retain realpath caches across requests; discard them before following policy.
     clearstatcache(true);
@@ -29,6 +29,7 @@ function echo_delivery(string $private,string $authUser): void {
     $allowed=echo_allowed($m,$a,$t);
     if ($purpose==='download' && !$allowed) $fail(403);
     $key=file_get_contents($private.'/signing.key'); if (strlen($key)!==32) $fail(503);
+    $key=echo_grant_key($key,$who);
     if (($q['action']??'')==='issue') {
         if (array_diff(array_keys($q),['action','album','track','purpose'])) $fail(400);
         $expires=time()+600; $v=$t['version'];
