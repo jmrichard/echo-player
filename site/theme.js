@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Echo Player authors
+/* Runs before CSS: storage failures default to System; browser chrome follows it. */
+(()=>{'use strict';let choice='system';try{choice=localStorage.getItem('echo-theme')||'system';}catch{}if(!['system','light','dark'].includes(choice))choice='system';const system=window.matchMedia('(prefers-color-scheme: dark)'),meta=document.querySelector('meta[name="theme-color"]');function apply(){document.documentElement.dataset.theme=choice;const mode=choice==='system'?(system.matches?'dark':'light'):choice;if(meta)meta.content=meta.dataset[mode];}apply();system.addEventListener('change',apply);window.addEventListener('DOMContentLoaded',()=>{const control=document.querySelector('#theme');control.value=choice;control.addEventListener('change',()=>{choice=control.value;apply();try{localStorage.setItem('echo-theme',choice);}catch{}});});})();

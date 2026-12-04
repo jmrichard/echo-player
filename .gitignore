@@ -1,0 +1,13 @@
+/imports/
+/site/media/
+/evidence/
+__pycache__/
+*.pyc
+*.htpasswd
+.env
+/config/echo.json
+/demo/private/*.mp3
+/demo/private/**/*.mp3
+/demo/private/signing.key
+.venv/
+/test-results/

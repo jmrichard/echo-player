@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "count": 8,
+  "album": {
+    "id": "demo-sessions",
+    "title": "Demo Sessions",
+    "artist": "Echo Demo Band"
+  },
+  "conversion": "demo: no audio shipped; see demo/private/README.md",
+  "tracks": [
+    {
+      "number": 1,
+      "title": "Echo Demo Band - Demo Sessions - Opening Tone",
+      "artist": "",
+      "album": "",
+      "url": "media/01.mp3",
+      "duration": 30.0
+    },
+    {
+      "number": 2,
+      "title": "Echo Demo Band - Demo Sessions - Second Light",
+      "artist": "",
+      "album": "",
+      "url": "media/02.mp3",
+      "duration": 42.5
+    },
+    {
+      "number": 3,
+      "title": "Echo Demo Band - Demo Sessions - Quiet Field",
+      "artist": "",
+      "album": "",
+      "url": "media/03.mp3",
+      "duration": 51.25
+    },
+    {
+      "number": 4,
+      "title": "Echo Demo Band - Demo Sessions - Paper Moon Signal",
+      "artist": "",
+      "album": "",
+      "url": "media/04.mp3",
+      "duration": 63.0
+    },
+    {
+      "number": 5,
+      "title": "Echo Demo Band - Demo Sessions - Slow Bicycle",
+      "artist": "",
+      "album": "",
+      "url": "media/05.mp3",
+      "duration": 48.5
+    },
+    {
+      "number": 6,
+      "title": "Echo Demo Band - Demo Sessions - Window Weather",
+      "artist": "",
+      "album": "",
+      "url": "media/06.mp3",
+      "duration": 39.75
+    },
+    {
+      "number": 7,
+      "title": "Echo Demo Band - Demo Sessions - Low Tide Hum",
+      "artist": "",
+      "album": "",
+      "url": "media/07.mp3",
+      "duration": 57.0
+    },
+    {
+      "number": 8,
+      "title": "Echo Demo Band - Demo Sessions - Last Call",
+      "artist": "",
+      "album": "",
+      "url": "media/08.mp3",
+      "duration": 36.75
+    }
+  ]
+}

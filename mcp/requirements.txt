@@ -1,0 +1,5 @@
+# Official SDK maintenance line with FastMCP; tested on CPython 3.11.15.
+# Do not use the Hermes environment's incomplete mcp==2.0.0 installation.
+mcp==1.28.0
+pydantic==2.13.4
+pydantic-settings==2.13.1
