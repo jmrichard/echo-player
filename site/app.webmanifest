@@ -1,0 +1,18 @@
+{
+  "id": "/echo/",
+  "name": "Echo",
+  "short_name": "Echo",
+  "description": "Music and radio player.",
+  "start_url": "/echo/",
+  "scope": "/echo/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7edd5",
+  "theme_color": "#f7edd5",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    {"src": "/echo/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/echo/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/echo/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
