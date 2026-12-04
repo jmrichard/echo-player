@@ -5,6 +5,10 @@
   "site_name": "Echo",
   "private_dir": "/var/lib/echo-private",
   "auth_user": "listener",
+  "auth": {
+    "mode": "basic",
+    "db": ""
+  },
   "live": {
     "upstream": "http://127.0.0.1:8088",
     "title": "Live Radio",
