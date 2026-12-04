@@ -3,16 +3,19 @@
 // SPDX-FileCopyrightText: 2026 The Echo Player authors
 declare(strict_types=1);
 require_once __DIR__.'/auth.php';
-/* Listener Basic-auth user name, from the shared Echo config (ECHO_CONFIG or config/echo.json). */
-function echo_listener_user(): string {
+/* Listener identity from the shared Echo config (ECHO_CONFIG or config/echo.json): the Basic-auth
+ * user in "basic" mode, or a signed-in listener session in "session" mode (server/identity.php). */
+function echo_listener(): ?array {
     $path=getenv('ECHO_CONFIG') ?: dirname(__DIR__).'/config/echo.json';
     $raw=@file_get_contents($path);$cfg=$raw===false?null:json_decode($raw,true,16);
-    return is_array($cfg)&&is_string($cfg['auth_user']??null)&&$cfg['auth_user']!==''?$cfg['auth_user']:"\0unconfigured";
+    if (!is_array($cfg)||!is_string($cfg['private_dir']??null))return null;
+    require_once rtrim($cfg['private_dir'],'/').'/identity.php';
+    try {return echo_identity($cfg,echo_request());} catch (Throwable) {return null;}
 }
 function echo_admin(string $config): void {
     header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: no-referrer');header('X-Frame-Options: DENY');header('Content-Security-Policy: default-src \'none\'; script-src \'self\'; style-src \'self\'; font-src \'self\'; img-src \'self\' blob:; connect-src \'self\'; frame-src \'self\'; form-action \'self\'; base-uri \'none\'; frame-ancestors \'none\'');
     $fail=function(int $status,string $error): never {http_response_code($status);header('Content-Type: application/json');echo json_encode(['error'=>$error]);exit;};
-    if (PHP_SAPI!=='apache2handler' || ($_SERVER['REMOTE_USER']??'')!==echo_listener_user() || strtolower($_SERVER['AUTH_TYPE']??'')!=='basic' || ($_SERVER['HTTPS']??'')!=='on')$fail(403,'Listening authentication and HTTPS required');
+    if (!echo_listener())$fail(403,'Listening authentication and HTTPS required');
     if (!is_file($config))$fail(503,'Owner editor locked: secure runtime not configured');
     $c=json_decode(file_get_contents($config),true,32,JSON_THROW_ON_ERROR);
     if (!is_dir($c['state'].'/sessions'))$fail(503,'Owner editor locked: session storage not configured');

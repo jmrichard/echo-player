@@ -2,7 +2,8 @@
 
 Echo Player (repository `echo-player`) is a small, private, self-hosted music player for a few albums and one live
 radio stream. It is a static site (HTML, CSS, vanilla JavaScript) plus two short PHP
-endpoints, built for a handful of listeners behind HTTP Basic authentication.
+endpoints, built for a handful of listeners. Listeners sign in either with one shared
+HTTP Basic login or with their own accounts (see [Listener accounts](#listener-accounts)).
 
 - One persistent `<audio>` element survives internal navigation (Library, album,
   song, docs pages) without reloading.
@@ -47,7 +48,9 @@ Nothing host-specific is in the code. Copy `config/echo.example.json` to
 | `base_path` | documentation | The player is served at `/echo/` |
 | `site_name` | `tools/presentation.py` | `og:site_name` |
 | `private_dir` | `site/audio.php` | Directory holding `delivery.php`, `live.php`, `manifest.json`, `signing.key`, `audio/` |
-| `auth_user` | `server/*.php`, `editor/admin.php` | Required Basic-auth `REMOTE_USER` |
+| `auth_user` | `server/identity.php` | Required Basic-auth `REMOTE_USER` when `auth.mode` is `basic` |
+| `auth.mode` | `server/identity.php` | `basic` (default, one shared Apache login) or `session` (per-user accounts) |
+| `auth.db` | `server/identity.php`, `tools/echo_users.php` | SQLite file for accounts and sessions; empty means `<private_dir>/state/auth.sqlite` |
 | `live.upstream` | `server/live.php` | `http://host:port` of the HLS source (plain HTTP on a private network) |
 | `live.title`, `live.source_label` | `tools/library.py`, `site/live.js`, `tools/make_life_gif.js` | Text shown for the live station |
 | `build.source_dir` | `tools/build.py` | Folder of FLAC masters to convert |
@@ -70,16 +73,72 @@ python3 tools/preview.py         # http://127.0.0.1:8769/echo/ (static preview)
 
 ## Deploy (outline)
 
-1. Serve `site/` at `/echo/` over HTTPS with Basic auth for `auth_user`.
-2. Copy `server/*.php`, a `manifest.json`, `signing.key` (32 random bytes) and
+1. Serve `site/` at `/echo/` over HTTPS with Basic auth for `auth_user`
+   (or per-user accounts, see [Listener accounts](#listener-accounts)).
+2. Copy `server/*.php` (including `identity.php`), a `manifest.json`, `signing.key` (32 random bytes) and
    `audio/` into `private_dir`, outside the web root, readable by the PHP user only.
 3. Point `ECHO_CONFIG` at your config. Deny direct access to `media/` and `manifest.json`.
 4. Installable app: serve `app.webmanifest` as `application/manifest+json`
    (Apache: `AddType application/manifest+json .webmanifest`) and `sw.js` with
    `Cache-Control: no-cache`. Install and the service worker need HTTPS. The manifest link
-   uses `crossorigin="use-credentials"` so it is fetched with the Basic-auth login.
+   uses `crossorigin="use-credentials"` so it is fetched with the listener login (Basic or session cookie).
    After changing any file in `sw.js`'s `SHELL` list, run `python3 tools/pwa.py`
    (`library.py` does this) so browsers pick up the new shell.
+
+## Listener accounts
+
+With `"auth": {"mode": "session"}` each listener has an account and Apache no longer does
+the login. `server/identity.php` implements it; `site/auth.php` is its HTTP endpoint and
+`site/gate.php` serves the site files.
+
+- **Web**: `POST /echo/auth.php?action=login` with JSON `{"name","password"}` sets
+  `__Host-session` (`Secure; HttpOnly; SameSite=Strict; Path=/`). The sign-in and account
+  page is `/echo/login/`. Signed-out page requests redirect there; scripted requests get 401.
+- **Native apps**: the same call with `"client": "native"` (optional `"label"`) returns
+  `{"token", "token_type": "Bearer", "expires"}` and sets no cookie. Send
+  `Authorization: Bearer <token>` on every request, media included.
+- **Other actions** (POST, JSON body): `logout`, `logout-all`, `sessions` (this account's
+  devices), `revoke` (`{"id"}`). `GET ?action=me` returns the signed-in name and, for
+  cookie sessions, the CSRF token. Cookie-authenticated POSTs need the
+  `X-Echo-CSRF` header and a same-origin request (`Sec-Fetch-Site`, else `Origin`).
+- **Lifetimes**: web 14 days idle, 30 days absolute; bearer 30 days idle, 90 days absolute.
+- **Storage**: only SHA-256 digests of tokens; passwords with `password_hash` (Argon2id
+  where PHP has it, else bcrypt cost 12, rehashed on login when the default changes).
+- **Rate limits**: 8 failed logins per name and 20 per client address (IPv6 per /64)
+  in 15 minutes, then 429 with `Retry-After`. Unknown names cost the same hashing work.
+- **Media grants** keep their URL format. In session mode the HMAC key is derived per
+  account (`HMAC(signing.key, "echo-grant-user-v1\n" + user)`), so a grant only plays for
+  the account that requested it, and every media request also needs a live session.
+
+Manage accounts on the server, as the PHP user (passwords are read from stdin):
+
+```sh
+php tools/echo_users.php add NAME       # also: passwd, disable, enable, revoke, list
+```
+
+`passwd`, `disable` and `revoke` end all of that listener's sessions.
+
+### Switching an install to accounts
+
+1. Copy `server/identity.php` and `server/gate.php` into `private_dir` with the other
+   backend files, and create `private_dir/state/` owned by the PHP user, mode 700.
+2. Add accounts with `tools/echo_users.php`.
+3. Set `"auth": {"mode": "session"}` in the config.
+4. Replace the Basic-auth block for `/echo/` with a rewrite to the gate (Apache 2.4,
+   inside the `<Directory>` that serves `site/`):
+
+   ```apache
+   RewriteEngine On
+   RewriteCond %{REQUEST_URI} !^/echo/(?:audio|auth|gate)\.php$
+   RewriteCond %{REQUEST_URI} !^/echo/admin/
+   RewriteRule ^ /echo/gate.php [L]
+   CGIPassAuth On   # PHP-FPM/CGI: pass Authorization: Bearer through to PHP
+   ```
+
+5. Reload Apache. To roll back, set `auth.mode` to `basic` and restore the Basic-auth
+   block; accounts stay in the database for later.
+
+The owner editor still needs its own owner login on top of a listener login.
 
 ## Tests
 
@@ -89,6 +148,7 @@ node tools/test_player.js && node tools/test_life.js && node tools/test_text_lif
 node tools/test_theme.js && node tools/test_life_gif.js && node tools/test_live_meta.js site/live.js
 node tools/test_pwa.js                 # manifest, icons, service worker, install prompt, Media Session
 php -d zend.assertions=1 -d assert.exception=1 tools/test_live.php server/live.php
+php tools/test_auth.php                # accounts, sessions, bearer, CSRF, rate limits, gate paths
 (cd tools && python3 test_presentation.py && python3 test_library.py)
 (cd editor && python3 -m unittest test_core test_original_png)
 (cd mcp && .venv/bin/python -m unittest test_echo)
