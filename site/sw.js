@@ -5,7 +5,7 @@
    Shell files are network-first, so an online load always runs the deployed code; the cached copy
    is used only when the network fails. tools/pwa.py rewrites VERSION from the SHELL file hashes. */
 'use strict';
-const VERSION='0db6e059f142f3e7';
+const VERSION='b53214ddcfe0149c';
 const SHELL=["/echo/style.css","/echo/theme.js","/echo/player.js","/echo/live.js","/echo/life-core.js","/echo/life.js","/echo/pwa.js","/echo/vendor/hls-1.6.13.light.min.js","/echo/fonts/fraunces-900.woff2","/echo/app.webmanifest","/echo/icons/icon-192.png","/echo/icons/icon-512.png","/echo/icons/icon-maskable-512.png","/echo/icons/apple-touch-icon.png"];
 const PREFIX='echo-shell-',CACHE=PREFIX+VERSION,shell=new Set(SHELL);
 self.addEventListener('install',event=>{
