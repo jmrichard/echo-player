@@ -9,6 +9,9 @@
     "mode": "basic",
     "db": ""
   },
+  "player": {
+    "preload_next": false
+  },
   "live": {
     "upstream": "http://127.0.0.1:8088",
     "title": "Live Radio",
