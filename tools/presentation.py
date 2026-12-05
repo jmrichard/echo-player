@@ -3,7 +3,7 @@
 """Presentation helpers: static metadata, factual PNG cards and shared-token guide."""
 import hashlib,html,json,pathlib,re
 from echo_config import load as _load
-_CFG=_load();ORIGIN=_CFG['public_origin'].rstrip('/');SITE_NAME=_CFG.get('site_name','Echo');LIVE=_CFG.get('live',{})
+_CFG=_load();ORIGIN=_CFG['public_origin'].rstrip('/');SITE_NAME=_CFG.get('site_name','Echo');LIVE=_CFG.get('live',{});PLAYER=_CFG.get('player',{})
 def palettes(css):
  return {mode:dict(re.findall(r'--([\w-]+):\s*(#[a-fA-F0-9]{6})',re.search(r'/\* '+mode+r' tokens \*/\s*[^{}]+\{([^}]+)',css).group(1))) for mode in ['light','dark']}
 def social(site,url,title,description):

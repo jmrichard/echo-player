@@ -51,6 +51,7 @@ Nothing host-specific is in the code. Copy `config/echo.example.json` to
 | `auth_user` | `server/identity.php` | Required Basic-auth `REMOTE_USER` when `auth.mode` is `basic` |
 | `auth.mode` | `server/identity.php` | `basic` (default, one shared Apache login) or `session` (per-user accounts) |
 | `auth.db` | `server/identity.php`, `tools/echo_users.php` | SQLite file for accounts and sessions; empty means `<private_dir>/state/auth.sqlite` |
+| `player.preload_next` | `tools/library.py`, `site/player.js` | `true` buffers the next song's grant and audio 30 s before the current one ends (default `false`; a listener can override with `localStorage['echo-preload-next']='on'` or `'off'`) |
 | `live.upstream` | `server/live.php` | `http://host:port` of the HLS source (plain HTTP on a private network) |
 | `live.title`, `live.source_label` | `tools/library.py`, `site/live.js`, `tools/make_life_gif.js` | Text shown for the live station |
 | `build.source_dir` | `tools/build.py` | Folder of FLAC masters to convert |
@@ -146,6 +147,7 @@ The owner editor still needs its own owner login on top of a listener login.
 mkdir -p evidence                      # some tests write JSON results here (git-ignored)
 node tools/test_player.js && node tools/test_life.js && node tools/test_text_life.js
 node tools/test_theme.js && node tools/test_life_gif.js && node tools/test_live_meta.js site/live.js
+node tools/test_preload.js             # next-song grant prefetch and preload (flag on and off)
 node tools/test_pwa.js                 # manifest, icons, service worker, install prompt, Media Session
 php -d zend.assertions=1 -d assert.exception=1 tools/test_live.php server/live.php
 php tools/test_auth.php                # accounts, sessions, bearer, CSRF, rate limits, gate paths
