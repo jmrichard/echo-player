@@ -2,6 +2,8 @@
 <section id="signin" class="intro" hidden><h1>Sign in</h1>
 <form id="login-form" novalidate><p><label>Name<br><input id="name" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label></p><p><label>Password<br><input id="password" name="password" type="password" autocomplete="current-password" maxlength="1024" required></label></p><p><button class="primary" type="submit">Sign in</button></p></form></section>
 <section id="account" class="intro" hidden><h1>Account</h1><p>Signed in as <b id="who"></b>.</p><p><a href="/echo/">Back to the library →</a></p>
+<div id="claim" hidden><h2>Link this record</h2><p>You tapped a record that is not linked yet. Link it to <b id="claim-who"></b> so a tap signs you in.</p><p><label>Name for this record<br><input id="claim-label" maxlength="40" value="Record"></label></p><p><button id="claim-link" class="primary" type="button">Link record</button></p></div>
+<div id="records-box" hidden><h2>Linked records</h2><ul id="records"></ul></div>
 <h2>Signed-in devices</h2><ul id="sessions"></ul>
 <p><button id="logout" type="button">Sign out</button> <button id="logout-all" type="button">Sign out everywhere</button></p></section>
 <section id="shared" class="intro" hidden><h1>Account</h1><p>This server uses one shared login. There is nothing to manage here.</p><p><a href="/echo/">Back to the library →</a></p></section>
