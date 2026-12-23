@@ -130,7 +130,7 @@ php tools/echo_users.php add NAME       # also: passwd, disable, enable, revoke,
 
    ```apache
    RewriteEngine On
-   RewriteCond %{REQUEST_URI} !^/echo/(?:audio|auth|gate)\.php$
+   RewriteCond %{REQUEST_URI} !^/echo/(?:audio|auth|gate|tap)\.php$
    RewriteCond %{REQUEST_URI} !^/echo/admin/
    RewriteRule ^ /echo/gate.php [L]
    CGIPassAuth On   # PHP-FPM/CGI: pass Authorization: Bearer through to PHP
@@ -140,6 +140,26 @@ php tools/echo_users.php add NAME       # also: passwd, disable, enable, revoke,
    block; accounts stay in the database for later.
 
 The owner editor still needs its own owner login on top of a listener login.
+
+### Tap sign-in with a record (Watermelon Auth)
+
+Optional, session mode only. Each record carries an NTAG 424 DNA chip managed by a
+Watermelon Auth tenant. The Watermelon verifier checks the
+chip's signed tap (CMAC, rising counter) and redirects the phone to `/echo/tap.php` with a
+single-use grant (`?c=<credential>&g=v2.<expires>.<nonce>.<mac>`). `server/tap.php` checks it
+with the tenant's surface subkey, so Echo never holds chip keys.
+
+- **Config**: `auth.watermelon` = `{"tenant", "surface", "subkey_file"}`. The key file holds
+  the 32-byte surface subkey as 64 hex characters, mode 600, outside the web root. Any field
+  empty turns the feature off (404).
+- **First tap** of a record leaves a 10-minute claim and opens `/echo/login/?claim=1`, where a
+  signed-in listener confirms **Link record**. A tap never links a record by itself.
+- **Later taps** sign that listener in (a web session labelled `Record: <name>`), replacing
+  the browser's previous session. The account page lists linked records; **Unlink** also
+  ends every session that record started.
+- **Limits**: each grant works once (`wm_nonces`), 20 failed taps per address per 15 minutes.
+- **Deploy**: copy `server/tap.php` into `private_dir`, add `tap` to the gate rewrite
+  exception above, and point the Watermelon surface at `https://<host>/echo/tap.php`.
 
 ## Tests
 
@@ -151,6 +171,7 @@ node tools/test_preload.js             # next-song grant prefetch and preload (f
 node tools/test_pwa.js                 # manifest, icons, service worker, install prompt, Media Session
 php -d zend.assertions=1 -d assert.exception=1 tools/test_live.php server/live.php
 php tools/test_auth.php                # accounts, sessions, bearer, CSRF, rate limits, gate paths
+php tools/test_tap.php                 # tap sign-in: Watermelon v2 grants, claims, unlink
 (cd tools && python3 test_presentation.py && python3 test_library.py)
 (cd editor && python3 -m unittest test_core test_original_png)
 (cd mcp && .venv/bin/python -m unittest test_echo)

@@ -7,7 +7,12 @@
   "auth_user": "listener",
   "auth": {
     "mode": "basic",
-    "db": ""
+    "db": "",
+    "watermelon": {
+      "tenant": "",
+      "surface": "",
+      "subkey_file": ""
+    }
   },
   "player": {
     "preload_next": false
