@@ -35,6 +35,8 @@ async function unchanged(){assert(await js('audio===originalAudio&&audio.current
   await js('aux.document.querySelector(".mini-volume button").click()');assert(await js('audio.muted'));await js('audio.muted=false');
   await js('fakePaused=false;audio.dispatchEvent(new Event("play"));aux.close()');await open();await unchanged();assert(await js('!fakePaused&&playCalls===1'));
   await js('aux.document.querySelector("[aria-label=Next]").click()');await until('current===1&&!deliveryBusy');assert(await js('audio===originalAudio&&aux.document.querySelector("h1").textContent===document.querySelector("#title").textContent'));
+  // The fake clock says 37 s, so Previous first restarts the song; near the start it goes back one.
+  await js('aux.document.querySelector("[aria-label=Previous]").click()');assert(await js('current===1&&fakeTime===0'));
   await js('aux.document.querySelector("[aria-label=Previous]").click()');await until('current===0&&!deliveryBusy');await sleep(80);await js('fakeTime=37;window.savedSource=audio.src;window.savedArt=document.querySelector("#artwork").src');
   await js(`var s=aux.document.querySelector('[aria-label="Playback position"]');s.value='58';s.dispatchEvent(new Event('input'));`);assert(await js('audio.currentTime===58'));await js('fakeTime=37');
   for(const route of ['/echo/docs/','/echo/style/','/echo/albums/demo-sessions/tracks/01-opening-tone/','/echo/']){await js(`navigate(${JSON.stringify(route)},true)`);await unchanged();}
