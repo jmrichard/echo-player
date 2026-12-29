@@ -83,7 +83,7 @@ window.EchoLife=(()=>{
   const on=typeof liveMode!=='undefined'&&liveMode;
   const host=document.querySelector('#player-life');if(host){host.hidden=!on;if(on)attach(host);else detach(host);}
   if(on){document.querySelector('#artwork').hidden=true;document.querySelector('#art-fallback').hidden=true;}
-  const caption=document.querySelector('.tv-card figcaption');if(caption)caption.textContent=on?'LIVE RADIO / CONWAY’S GAME OF LIFE · 1970':'NOW-PLAYING CARD · NOT ALBUM ART';
+  const caption=document.querySelector('.tv-card figcaption');if(caption)caption.textContent=on?'LIVE RADIO / CONWAY’S GAME OF LIFE · 1970':caption.dataset.label||'NOW-PLAYING CARD · NOT ALBUM ART';
   drawAll();schedule();
  }
  const theme=new MutationObserver(()=>drawAll());theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
