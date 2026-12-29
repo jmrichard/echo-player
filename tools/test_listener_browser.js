@@ -73,5 +73,13 @@ const php=spawn('php',['-d','upload_max_filesize=100M','-d','post_max_size=101M'
   // Turning history off clears it and the resume point.
   await ana.press('Turn off recently played');await ana.see('Off. Echo is not keeping');assert.equal(await ana.getByText('You stopped at').count(),0);
   await ana.goto(base+'/echo/login/');await ana.fill('#old-password',password);await ana.fill('#new-password','another long password');await ana.press('Change password');await ana.see('Password changed.');await ana.shot('account');
+  // A reset link from the command line: ben, signed in elsewhere, chooses a new password on another device.
+  const link=execFileSync('php',[path.join(root,'tools/echo_users.php'),'reset','ben'],{env,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim(),lost=await listener('ben',{viewport:{width:390,height:844}});
+  await lost.goto(base+'/echo/login/');await lost.see('Forgot your password?');await lost.goto(link);await lost.getByRole('heading',{name:'Choose a new password'}).waitFor();assert(!lost.url().includes('#'));
+  await lost.fill('#reset-password','a remembered password');await lost.fill('#reset-repeat','a different password');await lost.press('Change password');await lost.see('not the same');await lost.shot('reset');
+  await lost.fill('#reset-repeat','a remembered password');await lost.press('Change password');await lost.see('Sign in with the new one.');assert.equal(await lost.inputValue('#name'),'ben');await lost.shot('reset-done');
+  await lost.fill('#password','a remembered password');await lost.press('Sign in');await lost.waitForURL(base+'/echo/');
+  await ben.goto(base+'/echo/me/');await ben.waitForURL(/login/);
+  await ben.goto(link);await ben.fill('#reset-password','yet another password');await ben.fill('#reset-repeat','yet another password');await ben.press('Change password');await ben.see('expired or was already used');
   assert.deepEqual(errors,[]);await browser.close();console.log(JSON.stringify({listenerBrowser:'passed'}));
 })().catch(async e=>{console.error(e.message,e.stack.match(/test_listener_browser.js:\d+:\d+/)?.[0]);for(const p of pages)console.error(p.name_,p.url(),await p.evaluate(()=>document.querySelector('.listener-note')?.textContent).catch(()=>''));process.exitCode=1;}).finally(()=>{php.kill();if(process.exitCode)console.error(fs.readFileSync(path.join(dir,'php.log'),'utf8').split('\n').filter(l=>/\[5\d\d\]|PHP|\[4\d\d\]/.test(l)).slice(-15).join('\n'));fs.rmSync(dir,{recursive:true,force:true});process.exit();});

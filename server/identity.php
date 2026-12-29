@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 const ECHO_COOKIE='__Host-session';
 const ECHO_LIFETIME=['web'=>['idle'=>14*86400,'absolute'=>30*86400],'bearer'=>['idle'=>30*86400,'absolute'=>90*86400]];
+const ECHO_RESET_TTL=86400;           // a password reset link works for 24 hours
 const ECHO_SEEN_WRITE=300;             // refresh last_seen at most every 5 minutes
 const ECHO_RATE=['window'=>900,'ip'=>20,'name'=>8];   // failed logins per 15 minutes
 const ECHO_DUMMY_HASH='$2y$12$BSUyEs6Yd84TG6TR75CwwuyBlzLbA7ADQK.OtXW4cDkAvCjbkZhhy';
@@ -34,6 +35,7 @@ function echo_auth_db(array $cfg): PDO {
         CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             kind TEXT NOT NULL CHECK (kind IN (\'web\',\'bearer\')), csrf TEXT NOT NULL, label TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+        CREATE TABLE IF NOT EXISTS resets (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, digest TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS failures (bucket TEXT NOT NULL, at INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS failures_bucket ON failures(bucket, at);');
     return $open[$path]=$db;
@@ -57,19 +59,54 @@ function echo_user_id(PDO $db,string $name): int {
     if ($id===false) throw new InvalidArgumentException('No such user');
     return (int)$id;
 }
-/* Password change, disable and explicit revoke all end every session of that user. */
+/* Password change, disable and explicit revoke all end every session of that user. The first two also cancel a reset link. */
 function echo_user_passwd(PDO $db,string $name,string $password): void {
     $id=echo_user_id($db,$name);
     $db->prepare('UPDATE users SET hash=? WHERE id=?')->execute([echo_hash_password($password),$id]);
     echo_revoke_user($db,$id);
+    echo_reset_cancel($db,$id);
 }
 function echo_user_disable(PDO $db,string $name,bool $disabled): void {
     $id=echo_user_id($db,$name);
     $db->prepare('UPDATE users SET disabled=? WHERE id=?')->execute([$disabled?1:0,$id]);
-    if ($disabled) echo_revoke_user($db,$id);
+    if ($disabled) { echo_revoke_user($db,$id);echo_reset_cancel($db,$id); }
 }
 function echo_revoke_user(PDO $db,int $id): int {
     $s=$db->prepare('DELETE FROM sessions WHERE user_id=?');$s->execute([$id]);return $s->rowCount();
+}
+
+/* ---------- password reset links ---------- */
+/* One live link per account: a new one replaces the old. Only its digest is stored, and making
+ * one changes nothing else, so the old password and sessions work until the link is used. */
+function echo_reset_create(PDO $db,string $name,int $now): string {
+    $s=$db->prepare('SELECT id,disabled FROM users WHERE name=?');$s->execute([$name]);$u=$s->fetch();
+    if (!$u) throw new InvalidArgumentException('No such user');
+    if ($u['disabled']) throw new InvalidArgumentException('That account is disabled; enable it first');
+    $token=echo_b64url(random_bytes(32));
+    $db->prepare('INSERT OR REPLACE INTO resets (user_id,digest,expires) VALUES (?,?,?)')->execute([(int)$u['id'],echo_digest($token),$now+ECHO_RESET_TTL]);
+    return $token;
+}
+function echo_reset_cancel(PDO $db,int $id): void { $db->prepare('DELETE FROM resets WHERE user_id=?')->execute([$id]); }
+/* Returns the account name, or null when the link is unknown, used or expired. A password that
+ * is refused (InvalidArgumentException) does not use the link up. */
+function echo_reset_use(PDO $db,string $token,string $password,int $now): ?string {
+    if (!preg_match('/\A[A-Za-z0-9_-]{43}\z/D',$token)) return null;
+    $digest=echo_digest($token);
+    $s=$db->prepare('SELECT u.id,u.name FROM resets r JOIN users u ON u.id=r.user_id WHERE r.digest=? AND r.expires>? AND u.disabled=0');
+    $s->execute([$digest,$now]);$u=$s->fetch();
+    if (!$u) return null;
+    $hash=echo_hash_password($password);
+    $db->beginTransaction();
+    try {
+        // The delete decides who used the link when two requests race.
+        $d=$db->prepare('DELETE FROM resets WHERE digest=?');$d->execute([$digest]);
+        if (!$d->rowCount()) { $db->rollBack();return null; }
+        $db->prepare('UPDATE users SET hash=? WHERE id=?')->execute([$hash,$u['id']]);
+        echo_revoke_user($db,(int)$u['id']);
+        $db->prepare('DELETE FROM failures WHERE bucket=?')->execute(['name:'.$u['name']]);
+        $db->commit();
+    } catch (Throwable $e) { if ($db->inTransaction()) $db->rollBack();throw $e; }
+    return $u['name'];
 }
 
 /* ---------- tokens and sessions ---------- */
@@ -234,6 +271,16 @@ function echo_auth_handle(array $cfg,array $req): array {
         return echo_response(200,['name'=>$name,'token'=>$sess['token'],'token_type'=>'Bearer','expires'=>$exp],$no);
     }
 
+    if ($action==='reset') {
+        // No sign-in needed: the 256-bit token from the link is the proof, so guessing needs no rate limit.
+        if (!echo_same_origin($req)) return echo_response(403,['error'=>'origin'],$no);
+        $token=$body['token']??null;$new=$body['password']??null;
+        if (!is_string($token) || !is_string($new)) return echo_response(400,['error'=>'body'],$no);
+        try { $name=echo_reset_use($db,$token,$new,$req['now']); } catch (InvalidArgumentException) { return echo_response(400,['error'=>'password'],$no); }
+        if ($name===null) return echo_response(410,['error'=>'link'],$no);
+        return echo_response(200,['name'=>$name],$no);
+    }
+
     if (!$who) return echo_response(401,['error'=>'auth'],$no+['WWW-Authenticate'=>'Bearer']);
     // Cookie sessions need the per-session synchronizer token and a same-origin request.
     if ($who['kind']==='web' && (!echo_same_origin($req) || !hash_equals($who['csrf'],(string)($req['headers']['x-echo-csrf']??'')))) return echo_response(403,['error'=>'csrf'],$no);
@@ -262,6 +309,7 @@ function echo_auth_handle(array $cfg,array $req): array {
         }
         try { $hash=echo_hash_password($new); } catch (InvalidArgumentException) { return echo_response(400,['error'=>'password'],$no); }
         $db->prepare('UPDATE users SET hash=? WHERE id=?')->execute([$hash,$uid]);
+        echo_reset_cancel($db,$uid);
         // Every other device signs in again; this one stays.
         $db->prepare('DELETE FROM sessions WHERE user_id=? AND digest<>?')->execute([$uid,$who['digest']]);
         return echo_response(200,['changed'=>true],$no);
