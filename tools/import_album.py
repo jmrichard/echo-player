@@ -17,7 +17,7 @@ def inside(root,name):
  def_unused=None
 def import_album(source,metadata,cover=None,site=None):
  site=site or P/'site';source=pathlib.Path(source).resolve();m=json.loads(pathlib.Path(metadata).read_text())
- if not SAFE.fullmatch(m.get('id','')):raise ValueError('Invalid album ID')
+ if not SAFE.fullmatch(m.get('id','')) or m['id']=='uploads':raise ValueError('Invalid album ID')
  ident=m['id'];text(m.get('title'));text(m.get('artist'))
  if 'year'in m and (type(m['year']) is not int or not 1000<=m['year']<=9999):raise ValueError('Invalid year')
  if not isinstance(m.get('tracks'),list) or not m['tracks']:raise ValueError('Tracks required')

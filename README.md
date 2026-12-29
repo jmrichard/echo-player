@@ -130,7 +130,7 @@ php tools/echo_users.php add NAME       # also: passwd, disable, enable, revoke,
 
    ```apache
    RewriteEngine On
-   RewriteCond %{REQUEST_URI} !^/echo/(?:audio|auth|gate|tap)\.php$
+   RewriteCond %{REQUEST_URI} !^/echo/(?:audio|auth|gate|tap|listener)\.php$
    RewriteCond %{REQUEST_URI} !^/echo/admin/
    RewriteRule ^ /echo/gate.php [L]
    CGIPassAuth On   # PHP-FPM/CGI: pass Authorization: Bearer through to PHP
@@ -161,6 +161,44 @@ with the tenant's surface subkey, so Echo never holds chip keys.
 - **Deploy**: copy `server/tap.php` into `private_dir`, add `tap` to the gate rewrite
   exception above, and point the Watermelon surface at `https://<host>/echo/tap.php`.
 
+## Listener pages
+
+Session mode only: `/echo/me/` (My Echo) and `/echo/listeners/`, with `server/listener.php`
+behind `site/listener.php`. In `basic` mode the endpoint answers 404 and the pages say so.
+
+- **Private by default.** Favorites, history, the resume point, playlists and songs belong to
+  the account. A listener can choose to be listed under a separate name, and choose whether to
+  show favorites and a count of linked records. History, resume point, sign-in name, devices and
+  record names are never shown to anyone else. Private and nonexistent pages answer the same 404.
+- **Playlists** hold catalog songs and the listener's own songs, and can be shared by link with
+  signed-in listeners while the owner's page is listed. Making the page private ends all
+  sharing, and listing it again creates a new address.
+- **Own songs** (`listeners.uploads`): MP3, M4A, WAV or FLAC, identified by content, converted
+  by ffmpeg to 64 kbps mono without metadata; the sent file is deleted. Songs can be grouped
+  into albums. Artwork (JPEG, PNG, WebP) for songs, albums and playlists is cropped, re-encoded
+  at 640 px and shown in the player, pop-out and lock screen. Catalog artwork stays the owner's.
+- **Sharing songs and artwork** (`listeners.share_uploads`) also needs `copyright_contact`, which
+  is shown on listener pages. Each song and image waits until a host approves it under My Echo.
+  Hosts can also take a song down or remove a page from the list. US operators should read
+  <https://www.copyright.gov/dmca-directory/> about designating a DMCA agent first.
+
+Setup: copy `server/listener.php` and the updated `server/delivery.php`, `gate.php` and
+`identity.php` into `private_dir`, and add `listener` to the gate rewrite exception above. Own
+songs also need ffmpeg, PHP GD with JPEG, PNG and WebP, `upload_max_filesize` of at least
+`max_upload_mb`, a slightly larger `post_max_size`, and a web server timeout that allows for conversion.
+
+| `listeners` key | Default | Meaning |
+| --- | --- | --- |
+| `uploads` | `false` | Listeners may add songs and artwork |
+| `share_uploads` | `false` | They may ask to share them (needs `copyright_contact`) |
+| `copyright_contact` | empty | Address shown for copyright complaints |
+| `hosts` | none | Sign-in names that approve shared songs and artwork |
+| `max_songs`, `max_upload_mb` | 50, 100 | Per listener, per file |
+| `ffmpeg` | `ffmpeg` | Path to ffmpeg |
+
+Data lives in the accounts database and `private_dir/state/listener/`; back up both together.
+The album id `uploads` is reserved. `tools/preview_listener.php` runs all of this locally.
+
 ## Tests
 
 ```sh
@@ -171,6 +209,8 @@ node tools/test_preload.js             # next-song grant prefetch and preload (f
 node tools/test_pwa.js                 # manifest, icons, service worker, install prompt, Media Session
 php -d zend.assertions=1 -d assert.exception=1 tools/test_live.php server/live.php
 php tools/test_auth.php                # accounts, sessions, bearer, CSRF, rate limits, gate paths
+php tools/test_listener.php            # listener pages: privacy, sharing, uploads, artwork, password change
+node tools/test_listener_browser.js    # the same in real browsers (php, ffmpeg, Playwright; makes its own audio)
 php tools/test_tap.php                 # tap sign-in: Watermelon v2 grants, claims, unlink
 (cd tools && python3 test_presentation.py && python3 test_library.py)
 (cd editor && python3 -m unittest test_core test_original_png)
