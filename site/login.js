@@ -29,6 +29,11 @@ function claim(name){
     status(r.ok?'Record linked. Tap it any time to sign in.':r.status===409?'That record is already linked to an account.':'That tap has expired. Tap the record again.');records();
   },{once:true});
 }
+/* Password reset link: the token is after #, so it never reaches the server log. It is taken
+   out of the address bar at once and kept only in this page. */
+const RESET=/^#reset=([A-Za-z0-9_-]{43})$/,resetToken=(location.hash.match(RESET)||[])[1];
+if(resetToken)history.replaceState(null,'',location.pathname+location.search);
+addEventListener('hashchange',()=>{if(RESET.test(location.hash))location.reload();});
 const when=s=>new Date(s*1000).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
 async function sessions(){
   const r=await api('sessions',{});if(!r.ok){status('Could not load devices.');return;}
@@ -41,6 +46,7 @@ async function sessions(){
   }
 }
 async function show(){
+  if(resetToken){$('#reset').hidden=false;$('#reset-password').focus();return;}
   let r;try{r=await api('me');}catch{status('Offline. Connect and reload.');return;}
   const d=await r.json().catch(()=>({}));
   if(r.ok&&d.mode==='basic'){$('#shared').hidden=false;return;}
@@ -55,6 +61,16 @@ $('#login-form').addEventListener('submit',async e=>{
   $('#password').value='';
   if(r.ok){if(claiming){status('');show();return;}location.replace(next());return;}
   status(r.status===429?'Too many attempts. Wait a few minutes and try again.':'Name or password is not right.');
+});
+$('#reset-form').addEventListener('submit',async e=>{
+  e.preventDefault();const password=$('#reset-password').value;let r;
+  if(password!==$('#reset-repeat').value){status('The two passwords are not the same.');return;}
+  try{r=await api('reset',{token:resetToken,password});}catch{status('Offline. Try again when connected.');return;}
+  if(r.status===400){status('Use a new password of at least 10 characters.');return;}
+  if(!r.ok&&r.status!==410){status('Could not change the password. Try again.');return;}
+  e.target.reset();$('#reset').hidden=true;$('#signin').hidden=false;
+  if(r.ok){$('#name').value=(await r.json()).name;$('#password').focus();status('Password changed. Sign in with the new one.');}
+  else status('That link has expired or was already used. Ask for a new one.');
 });
 $('#password-form').addEventListener('submit',async e=>{
   e.preventDefault();const current=$('#old-password').value,password=$('#new-password').value;let r;

@@ -99,7 +99,8 @@ the login. `server/identity.php` implements it; `site/auth.php` is its HTTP endp
   `{"token", "token_type": "Bearer", "expires"}` and sets no cookie. Send
   `Authorization: Bearer <token>` on every request, media included.
 - **Other actions** (POST, JSON body): `logout`, `logout-all`, `sessions` (this account's
-  devices), `revoke` (`{"id"}`). `GET ?action=me` returns the signed-in name and, for
+  devices), `revoke` (`{"id"}`), `password` (`{"current","password"}`), `reset`
+  (`{"token","password"}`, no sign-in, same origin only). `GET ?action=me` returns the signed-in name and, for
   cookie sessions, the CSRF token. Cookie-authenticated POSTs need the
   `X-Echo-CSRF` header and a same-origin request (`Sec-Fetch-Site`, else `Origin`).
 - **Lifetimes**: web 14 days idle, 30 days absolute; bearer 30 days idle, 90 days absolute.
@@ -114,10 +115,16 @@ the login. `server/identity.php` implements it; `site/auth.php` is its HTTP endp
 Manage accounts on the server, as the PHP user (passwords are read from stdin):
 
 ```sh
-php tools/echo_users.php add NAME       # also: passwd, disable, enable, revoke, list
+php tools/echo_users.php add NAME       # also: passwd, reset, disable, enable, revoke, list
 ```
 
 `passwd`, `disable` and `revoke` end all of that listener's sessions.
+
+Listeners change their own password on `/echo/login/`. For one who forgot it,
+`reset NAME` prints a link to send them privately. It works once, for 24 hours, and lets them
+choose a new password, which ends all their sessions. Until it is used nothing changes. A newer
+link, a password change or `disable` cancels it. Only its digest is stored; the token sits after
+`#`, so it stays out of server logs.
 
 ### Switching an install to accounts
 
@@ -208,7 +215,7 @@ node tools/test_theme.js && node tools/test_life_gif.js && node tools/test_live_
 node tools/test_preload.js             # next-song grant prefetch and preload (flag on and off)
 node tools/test_pwa.js                 # manifest, icons, service worker, install prompt, Media Session
 php -d zend.assertions=1 -d assert.exception=1 tools/test_live.php server/live.php
-php tools/test_auth.php                # accounts, sessions, bearer, CSRF, rate limits, gate paths
+php tools/test_auth.php                # accounts, sessions, bearer, CSRF, rate limits, reset links, gate paths
 php tools/test_listener.php            # listener pages: privacy, sharing, uploads, artwork, password change
 node tools/test_listener_browser.js    # the same in real browsers (php, ffmpeg, Playwright; makes its own audio)
 php tools/test_tap.php                 # tap sign-in: Watermelon v2 grants, claims, unlink

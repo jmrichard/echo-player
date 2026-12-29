@@ -119,6 +119,30 @@ ok(echo_identity($basic,req(['remote_user'=>'listener','auth_type'=>'basic']))==
 ok(echo_auth_handle($basic,post('login',['name'=>'ana','password'=>'a brand new password']))['status']===404,'no login in basic mode');
 ok(echo_identity(['auth'=>['mode'=>'nonsense']]+$basic,req(['sapi'=>'apache2handler','remote_user'=>'listener','auth_type'=>'basic']))===null,'unknown mode fails closed');
 
+// Password reset links: one use, 24 hours, digest only.
+echo_user_add($db,'dora','the forgotten password');
+$dora=echo_session_create($db,echo_user_id($db,'dora'),'web','t',$now);
+$login=fn(string $p)=>echo_auth_handle($cfg,post('login',['name'=>'dora','password'=>$p],['addr'=>'198.51.100.7']))['status'];
+$use=fn(string $t,string $p='a remembered password',array $o=[])=>echo_auth_handle($cfg,post('reset',['token'=>$t,'password'=>$p],$o));
+$old=echo_reset_create($db,'dora',$now);$t=echo_reset_create($db,'dora',$now);
+ok((int)$db->query('SELECT COUNT(*) FROM resets WHERE digest='.$db->quote($t))->fetchColumn()===0,'raw reset token not stored');
+ok(echo_session_lookup($db,$dora['token'],'web',$now)!==null && $login('the forgotten password')===200,'making a link changes nothing');
+ok($use($old)['status']===410,'newer link replaces older');
+ok($use(str_repeat('A',43))['status']===410 && $use('')['status']===410,'unknown token');
+ok($use($t,'a remembered password',['headers'=>['sec-fetch-site'=>'cross-site']])['status']===403,'cross-site reset');
+ok($use($t,'short')['status']===400,'short password refused');
+ok($use($t,'a remembered password',['now'=>$now+ECHO_RESET_TTL])['status']===410,'expired link');
+for ($i=0;$i<9;$i++) $last=$login('wrong guess here');ok($last===429,'locked out before reset');
+$r=$use($t);ok($r['status']===200 && J($r)===['name'=>'dora'] && !isset($r['headers']['Set-Cookie']),'reset works after a refused password');
+ok($use($t)['status']===410,'link works once');
+ok(echo_session_lookup($db,$dora['token'],'web',$now)===null,'reset ends sessions');
+ok($login('a remembered password')===200 && $login('the forgotten password')===401,'new password only');
+$t=echo_reset_create($db,'dora',$now);echo_user_passwd($db,'dora','set by the operator');ok($use($t)['status']===410,'password change cancels link');
+$t=echo_reset_create($db,'dora',$now);echo_user_disable($db,'dora',true);echo_user_disable($db,'dora',false);ok($use($t)['status']===410,'disable cancels link');
+echo_user_disable($db,'dora',true);
+foreach (['dora','nobody'] as $bad) { try { echo_reset_create($db,$bad,$now); ok(false,"link for $bad"); } catch (InvalidArgumentException) { ok(true,'no link'); } }
+ok(echo_auth_handle($basic,post('reset',['token'=>$t,'password'=>'a remembered password']))['status']===404,'no reset in basic mode');
+
 // Gate path resolution.
 ok(echo_gate_resolve('/echo/')===['index.html',false],'gate index');
 ok(echo_gate_resolve('/echo/login/')===['login/index.html',true],'gate login public');
