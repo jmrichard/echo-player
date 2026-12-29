@@ -5,6 +5,7 @@
 <div id="claim" hidden><h2>Link this record</h2><p>You tapped a record that is not linked yet. Link it to <b id="claim-who"></b> so a tap signs you in.</p><p><label>Name for this record<br><input id="claim-label" maxlength="40" value="Record"></label></p><p><button id="claim-link" class="primary" type="button">Link record</button></p></div>
 <div id="records-box" hidden><h2>Linked records</h2><ul id="records"></ul></div>
 <h2>Signed-in devices</h2><ul id="sessions"></ul>
+<form id="password-form" class="account-form" hidden><h2>Change password</h2><p><label>Current password<br><input id="old-password" type="password" autocomplete="current-password" maxlength="1024" required></label></p><p><label>New password<br><input id="new-password" type="password" autocomplete="new-password" minlength="10" maxlength="1024" required></label></p><p><button type="submit">Change password</button></p></form>
 <p><button id="logout" type="button">Sign out</button> <button id="logout-all" type="button">Sign out everywhere</button></p></section>
 <section id="shared" class="intro" hidden><h1>Account</h1><p>This server uses one shared login. There is nothing to manage here.</p><p><a href="/echo/">Back to the library →</a></p></section>
 <p id="login-status" role="status"></p></div></main></body></html>

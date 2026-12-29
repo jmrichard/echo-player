@@ -5,8 +5,8 @@
    Shell files are network-first, so an online load always runs the deployed code; the cached copy
    is used only when the network fails. tools/pwa.py rewrites VERSION from the SHELL file hashes. */
 'use strict';
-const VERSION='0fde997d50b3b27e';
-const SHELL=["/echo/style.css","/echo/theme.js","/echo/player.js","/echo/live.js","/echo/life-core.js","/echo/life.js","/echo/pwa.js","/echo/vendor/hls-1.6.13.light.min.js","/echo/fonts/fraunces-900.woff2","/echo/app.webmanifest","/echo/icons/icon-192.png","/echo/icons/icon-512.png","/echo/icons/icon-maskable-512.png","/echo/icons/apple-touch-icon.png"];
+const VERSION='dbcc0912fce4b925';
+const SHELL=["/echo/style.css","/echo/theme.js","/echo/player.js","/echo/live.js","/echo/life-core.js","/echo/life.js","/echo/listener.js","/echo/pwa.js","/echo/vendor/hls-1.6.13.light.min.js","/echo/fonts/fraunces-900.woff2","/echo/app.webmanifest","/echo/icons/icon-192.png","/echo/icons/icon-512.png","/echo/icons/icon-maskable-512.png","/echo/icons/apple-touch-icon.png"];
 const PREFIX='echo-shell-',CACHE=PREFIX+VERSION,shell=new Set(SHELL);
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(url=>new Request(url,{cache:'reload',credentials:'same-origin'})))).then(()=>self.skipWaiting()));
