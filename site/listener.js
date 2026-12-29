@@ -47,6 +47,11 @@ function sendFile(action,file,fields,progress=()=>{}){return new Promise(resolve
 async function load(){loading=get('me').catch(()=>null);const d=await loading;if(d)me=d;return d;}
 const catalog=async()=>{for(let i=0;!library&&i<50;i++)await new Promise(r=>setTimeout(r,100));return library;};
 
+/* Rows use the page's own Play icons where it has them; the hidden word is what player.js swaps. */
+function playButton(ref,list,title){
+  const icons=[$('#play .icon-play'),$('#play .icon-pause')].filter(Boolean).map(i=>i.cloneNode(true));
+  return h('button',{type:'button',class:'track-play','data-album':ref.album,'data-play':ref.track,'data-list':list,'aria-label':`Play ${title}`},icons,icons.length?h('span',{class:'label'},'Play'):'Play');
+}
 /* Songs. A ref names a catalog song, or a listener's own song with its title included. */
 function track(ref,url){
   if(ref.album==='uploads')return {id:ref.track,from:'uploads',title:ref.title,artist:ref.by==='You'?me.profile.name||'You':ref.by,duration:ref.duration,url,cards:[],art:artUrl(ref.art)};
@@ -55,18 +60,20 @@ function track(ref,url){
 }
 function register(key,title,refs,url,art=null){const tracks=refs.map(r=>track(r,url)).filter(Boolean);lists.set(key,{id:key,title,url,art:artUrl(art),cover:null,tracks});return tracks;}
 const isFavorite=ref=>me.favorites.some(f=>f.album===ref.album&&f.track===ref.track);
+async function favorite(ref,title){const on=!isFavorite(ref);if(await send('favorite',{album:ref.album,track:ref.track,on},on?`Added “${title}” to favorites.`:`Removed “${title}” from favorites.`)){await load();refresh();}}
 function heart(ref,title){
   const on=isFavorite(ref);
-  return button(on?'♥\uFE0E':'♡\uFE0E',async e=>{e.stopPropagation();const now=!isFavorite(ref);if(!await send('favorite',{album:ref.album,track:ref.track,on:now},now?`Added “${title}” to favorites.`:`Removed “${title}” from favorites.`))return;await load();refresh();},
-    {class:'icon',title:'Favorite','aria-label':`Favorite ${title}`,'aria-pressed':String(on)});
+  return button(on?'♥\uFE0E':'♡\uFE0E',()=>favorite(ref,title),
+    {class:'tool heart',title:'Favorite','aria-label':`Favorite ${title}`,'aria-pressed':String(on)});
 }
-const adder=(ref,title)=>button('+',()=>choose(ref,title),{class:'icon',title:'Add to a playlist','aria-label':`Add ${title} to a playlist`});
+const adder=(ref,title)=>button('+',()=>choose(ref,title),{class:'tool',title:'Add to a playlist','aria-label':`Add ${title} to a playlist`});
 function choose(ref,title){
   const box=h('dialog',{class:'listener-dialog','aria-label':`Add ${title} to a playlist`}),close=()=>{box.close();box.remove();};
   const add=async(id,name)=>{if(await send('playlist-add',{id,album:ref.album,track:ref.track},`Added “${title}” to ${name}.`)){await load();refresh();}close();};
   const input=h('input',{maxlength:80,required:true,'aria-label':'New playlist name',placeholder:'New playlist name'});
   const mine=ref.album==='uploads'&&me.uploads.some(u=>u.id===ref.track);
   box.append(h('h2',{text:'Add to a playlist'}),h('p',{class:'muted',text:title}),
+    h('div',{class:'choices'},button(isFavorite(ref)?'Remove from favorites':'Add to favorites',()=>{close();favorite(ref,title);})),
     h('div',{class:'choices'},me.playlists.filter(p=>p.kind==='playlist'||mine).map(p=>button(p.title,()=>add(p.id,p.title)))),
     h('form',{class:'inline',onsubmit:async e=>{e.preventDefault();const name=input.value.trim();const d=name&&await send('playlist-create',{title:name,kind:'playlist'});if(d)add(d.id,name);}},input,h('button',{class:'primary'},'Create and add')),
     button('Cancel',close));
@@ -78,7 +85,7 @@ function songs(key,title,refs,{url=location.pathname+location.search,art=null,ac
   return h('ol',{class:'rows'},refs.map(ref=>{const t=track(ref,url);if(!t)return null;
     return h('li',{'data-album':ref.album,'data-track':ref.track},thumb(t.art||t.cover?.src640||t.cover?.src),
       h('div',{class:'row-text'},ref.album==='uploads'?h('b',{text:t.title}):h('a',{href:t.url,text:t.title}),h('span',{class:'muted',text:[sub?.(ref),t.artist,clock(t.duration)].filter(Boolean).join(' · ')})),
-      h('div',{class:'tools'},h('button',{type:'button',class:'track-play','data-album':ref.album,'data-play':ref.track,'data-list':key,'aria-label':`Play ${t.title}`},'Play'),heart(ref,t.title),adder(ref,t.title),actions?.(ref,t)));}));
+      h('div',{class:'tools'},playButton(ref,key,t.title),heart(ref,t.title),adder(ref,t.title),actions?.(ref,t)));}));
 }
 const section=(title,...kids)=>h('section',{class:'listener-section'},h('h2',{text:title}),kids);
 const muted=text=>h('p',{class:'muted',text});
@@ -118,7 +125,7 @@ function review(){
   register('review','Waiting for approval',items.filter(x=>x.kind==='song').map(x=>({album:'uploads',track:x.id,title:x.title,by:x.by,duration:x.duration})),ME);
   return section('Waiting for your approval',muted(items.length?'You are a host. Listen or look before you approve.':'Nothing is waiting.'),h('ol',{class:'rows'},items.map(x=>h('li',{},x.art?h('a',{href:artUrl(x.art),target:'_blank',rel:'noopener'},thumb(artUrl(x.art),`Artwork for ${x.title}`)):thumb(null),
     h('div',{class:'row-text'},h('b',{text:x.title}),h('span',{class:'muted'},x.kind==='song'?'Song':'Artwork',' from ',h('a',{href:PEOPLE+'?l='+x.page,text:x.by}))),
-    h('div',{class:'tools'},x.kind==='song'&&h('button',{type:'button',class:'track-play','data-album':'uploads','data-play':x.id,'data-list':'review','aria-label':`Play ${x.title}`},'Play'),
+    h('div',{class:'tools'},x.kind==='song'&&playButton({album:'uploads',track:x.id},'review',x.title),
       button('Approve',()=>decide(x,true),{'aria-label':`Approve ${x.kind==='song'?'song':'artwork'} ${x.title}`}),button('Refuse',()=>decide(x,false),{'aria-label':`Refuse ${x.kind==='song'?'song':'artwork'} ${x.title}`}))))));
 }
 function resume(){
@@ -133,7 +140,7 @@ function myMusic(){
   return section('My music',h('p',{},h('a',{class:'button',href:ME+'?view=add'},'Add a song')),muted(me.uploads.length?'Only you can hear these until you share them and the host approves.':'Songs you add show up here. Only you can hear them until you share.'),
     h('ol',{class:'rows'},me.uploads.map(u=>{const ref={album:'uploads',track:u.id};return h('li',{'data-album':'uploads','data-track':u.id},thumb(artUrl(u.art)),
       h('div',{class:'row-text'},h('b',{text:u.title}),h('span',{class:'muted',text:`${clock(u.duration)} · ${STATE[u.state]}`})),
-      h('div',{class:'tools'},h('button',{type:'button',class:'track-play','data-album':'uploads','data-play':u.id,'data-list':'mine','aria-label':`Play ${u.title}`},'Play'),heart(ref,u.title),adder(ref,u.title)),
+      h('div',{class:'tools'},playButton(ref,'mine',u.title),heart(ref,u.title),adder(ref,u.title)),
       h('details',{'data-open':'song '+u.id},h('summary',{'data-key':'song '+u.id,text:'Edit or share'}),artwork('song',u),rename('song-rename',u),
         h('div',{class:'actions'},f.share&&u.state!=='refused'&&(me.profile.listed?button(u.state==='private'?'Share with listeners':'Stop sharing',async()=>{if(await send('song-share',{id:u.id,on:u.state==='private'},u.state==='private'?'Sent to the host for approval.':'No longer shared.')){await load();refresh();}},{'data-key':'share '+u.id}):h('a',{href:LISTED},'To share, first let other listeners see your page')),
           button('Delete song',async()=>{if(!confirm(`Delete “${u.title}”? It is also removed from playlists.`))return;if(await send('song-delete',{id:u.id},'Song deleted.')){await load();refresh();}},{'aria-label':`Delete ${u.title}`}))));})));
@@ -194,7 +201,7 @@ async function playlistPage(id,base){
   if(!p)return ['Not here',[back(base,base===ME?'My Echo':'Listeners'),muted('This playlist is private or no longer exists.')]];
   const key='p:'+p.id,url=base+'?p='+p.id,album=p.kind==='album',own=p.mine,act=(action,body)=>async()=>{if(await send(action,{id:p.id,...body})){await load();refresh();}};
   const waiting=ref=>{const u=own&&p.shared&&ref.album==='uploads'&&me.uploads.find(u=>u.id===ref.track);return u&&u.state!=='shared'?STATE[u.state]:'';};
-  const rows=songs(key,p.title,p.items,{url,art:p.art,sub:waiting,actions:own?(ref,t)=>{const i=p.items.indexOf(ref);return [button('↑',act('playlist-move',{item:ref.item,up:true}),{class:'icon',title:'Move up','aria-label':`Move ${t.title} up`,disabled:i===0}),button('↓',act('playlist-move',{item:ref.item,up:false}),{class:'icon',title:'Move down','aria-label':`Move ${t.title} down`,disabled:i===p.items.length-1}),button('Remove',act('playlist-remove',{item:ref.item}),{'aria-label':`Remove ${t.title}`})];}:null});
+  const rows=songs(key,p.title,p.items,{url,art:p.art,sub:waiting,actions:own?(ref,t)=>{const i=p.items.indexOf(ref);return [button('↑',act('playlist-move',{item:ref.item,up:true}),{class:'tool',title:'Move up','aria-label':`Move ${t.title} up`,disabled:i===0}),button('↓',act('playlist-move',{item:ref.item,up:false}),{class:'tool',title:'Move down','aria-label':`Move ${t.title} down`,disabled:i===p.items.length-1}),button('Remove',act('playlist-remove',{item:ref.item}),{'aria-label':`Remove ${t.title}`})];}:null});
   const first=lists.get(key).tracks[0],total=p.items.reduce((n,r)=>n+(track(r,url)?.duration||0),0);
   return [p.title,[back(own?ME:PEOPLE+'?l='+p.page,own?'My Echo':p.by),
     h('div',{class:'resume'},p.art&&h('img',{class:'cover',src:artUrl(p.art),alt:`Artwork for ${p.title}`}),h('div',{},muted([album?'Album':'Playlist',own?'':'by '+p.by,plural(p.count,'song'),clock(total)].filter(Boolean).join(' · ')),
@@ -257,11 +264,11 @@ function sync(){render();decorate();}
 /* What was played, for this listener only. The server keeps nothing when that is turned off. */
 let started=null,saved=0;
 function report(first,leaving=false){
-  if(!me?.profile.keepHistory||liveOn()||current<0||!album)return;
+  if(!me?.profile.keepHistory||isLive()||current<0||!album)return;
   const t=album.tracks[current],d=audio.duration,at=audio.currentTime||0;saved=Date.now();
   fetch(API+'?action=played',{method:'POST',credentials:'same-origin',keepalive:leaving,headers:{'Content-Type':'application/json','X-Echo-CSRF':me.csrf||''},body:JSON.stringify({album:t.from||album.id,track:t.id,position:Number.isFinite(d)&&d-at<10?0:Math.round(at*10)/10,started:first})}).catch(()=>{});
 }
-audio.addEventListener('playing',()=>{if(liveOn()||current<0)return;const t=album.tracks[current];if(started===t)return;started=t;report(true);});
+audio.addEventListener('playing',()=>{if(isLive()||current<0)return;const t=album.tracks[current];if(started===t)return;started=t;report(true);});
 audio.addEventListener('timeupdate',()=>{if(started&&!audio.paused&&Date.now()-saved>30000)report(false);});
 audio.addEventListener('pause',()=>{if(started&&started===album?.tracks[current])report(false);});
 window.addEventListener('pagehide',()=>{if(started&&!audio.paused&&started===album?.tracks[current])report(false,true);});
