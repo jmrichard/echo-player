@@ -19,7 +19,7 @@ function echo_gate_resolve(string $path): ?array {
     return [$rel,echo_gate_public($rel)];
 }
 function echo_gate_public(string $rel): bool {
-    if (in_array($rel,['login/index.html','login.js','sw.js','app.webmanifest','style.css','theme.js','pwa.js','player.js','live.js','life-core.js','life.js'],true)) return true;
+    if (in_array($rel,['login/index.html','login.js','sw.js','app.webmanifest','style.css','theme.js','pwa.js','player.js','listener.js','live.js','life-core.js','life.js'],true)) return true;
     return (bool)preg_match('#\A(?:icons|fonts|vendor)/[^/]+\z#D',$rel);
 }
 function echo_gate_next(string $path): string {

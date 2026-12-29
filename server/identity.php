@@ -248,6 +248,24 @@ function echo_auth_handle(array $cfg,array $req): array {
         echo_revoke_user($db,$uid);
         return echo_response(200,['signedOut'=>true],$no+$clear);
     }
+    if ($action==='password') {
+        $old=$body['current']??null;$new=$body['password']??null;
+        if (!is_string($old) || !is_string($new) || strlen($old)>1024) return echo_response(400,['error'=>'body'],$no);
+        // Guesses count against the same limits as sign-in, so a borrowed session cannot try passwords freely.
+        $buckets=[echo_rate_bucket_ip($req['addr'])=>ECHO_RATE['ip'],'name:'.$who['name']=>ECHO_RATE['name']];
+        if ($retry=echo_rate_check($db,$buckets,$req['now'])) return echo_response(429,['error'=>'rate'],$no+['Retry-After'=>(string)max(1,$retry)]);
+        $s=$db->prepare('SELECT hash FROM users WHERE id=?');$s->execute([$uid]);
+        if (!password_verify($old,(string)$s->fetchColumn())) {
+            $ins=$db->prepare('INSERT INTO failures (bucket,at) VALUES (?,?)');
+            foreach (array_keys($buckets) as $b) $ins->execute([$b,$req['now']]);
+            return echo_response(403,['error'=>'credentials'],$no);
+        }
+        try { $hash=echo_hash_password($new); } catch (InvalidArgumentException) { return echo_response(400,['error'=>'password'],$no); }
+        $db->prepare('UPDATE users SET hash=? WHERE id=?')->execute([$hash,$uid]);
+        // Every other device signs in again; this one stays.
+        $db->prepare('DELETE FROM sessions WHERE user_id=? AND digest<>?')->execute([$uid,$who['digest']]);
+        return echo_response(200,['changed'=>true],$no);
+    }
     if ($action==='sessions') {
         $s=$db->prepare('SELECT * FROM sessions WHERE user_id=? ORDER BY seen DESC');$s->execute([$uid]);$out=[];
         foreach ($s->fetchAll() as $r) {
