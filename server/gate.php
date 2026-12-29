@@ -19,7 +19,7 @@ function echo_gate_resolve(string $path): ?array {
     return [$rel,echo_gate_public($rel)];
 }
 function echo_gate_public(string $rel): bool {
-    if (in_array($rel,['login/index.html','login.js','sw.js','app.webmanifest','style.css','theme.js','pwa.js','player.js','live.js','life-core.js','life.js'],true)) return true;
+    if (in_array($rel,['login/index.html','login.js','sw.js','app.webmanifest','style.css','theme.js','pwa.js','player.js','listener.js','live.js','life-core.js','life.js'],true)) return true;
     return (bool)preg_match('#\A(?:icons|fonts|vendor)/[^/]+\z#D',$rel);
 }
 function echo_gate_next(string $path): string {
@@ -35,7 +35,11 @@ function echo_gate(array $cfg,array $req,string $site,string $path): void {
     [$rel,$public]=$r;
     if (!$public && !echo_identity($cfg,$req)) {
         // Pages send people to sign in; scripted fetches get a plain 401.
-        if (str_ends_with($rel,'.html') && str_contains($req['headers']['accept']??'','text/html')) $deny(302,['Location'=>echo_gate_next($path)]);
+        if (str_ends_with($rel,'.html') && str_contains($req['headers']['accept']??'','text/html')) {
+            // A link to a shared playlist or listener page survives signing in.
+            $q=(string)($_SERVER['QUERY_STRING']??'');
+            $deny(302,['Location'=>echo_gate_next($path.(preg_match('/\A[lp]=[0-9a-f]{32}\z/D',$q)?'?'.$q:''))]);
+        }
         $deny(401,['WWW-Authenticate'=>'Bearer']);
     }
     clearstatcache(true);

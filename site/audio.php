@@ -19,4 +19,9 @@ if (isset($_GET['station'])) {
     return;
 }
 require $private.'/delivery.php';
-echo_delivery($private,$who);
+$upload=null;
+if (is_file($private.'/listener.php') && $who) {
+    require $private.'/listener.php';
+    $upload=fn(string $id): ?array=>echo_upload_file($cfg,$who,$id);
+}
+echo_delivery($private,$who,$upload);

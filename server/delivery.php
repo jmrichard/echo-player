@@ -10,7 +10,8 @@ function echo_allowed(array $m,array $a,array $t): bool {
     foreach ([$m,$a,$t] as $level) if (array_key_exists('downloadsEnabled',$level) && !is_bool($level['downloadsEnabled'])) return false;
     return $t['downloadsEnabled'] ?? $a['downloadsEnabled'] ?? $m['downloadsEnabled'] ?? false;
 }
-function echo_delivery(string $private,?array $who): void {
+/* $upload maps an uploaded song's id to ['version','path'] when this listener may hear it, else null. */
+function echo_delivery(string $private,?array $who,?callable $upload=null): void {
     header('Cache-Control: private, no-store'); header('Referrer-Policy: no-referrer'); header('X-Content-Type-Options: nosniff');
     $fail=function(int $code) { http_response_code($code); header('Content-Length: 0'); exit; };
     if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {header('Allow: GET, HEAD');$fail(405);}
@@ -23,7 +24,10 @@ function echo_delivery(string $private,?array $who): void {
     $q=$_GET;
     foreach ($q as $k=>$v) if (!is_string($v) || !in_array($k,['action','album','track','purpose','version','expires','sig'],true)) $fail(400);
     foreach (['album','track'] as $k) if (!preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/D',$q[$k]??'')) $fail(400);
-    $a=$m['albums'][$q['album']]??null; $t=$a['tracks'][$q['track']]??null;
+    // "uploads" is a reserved album id: listener songs, checked again on every request (server/listener.php).
+    $own=$q['album']==='uploads';
+    if ($own) {$a=[];$t=$upload?$upload($q['track']):null;if ($t) $t['downloadsEnabled']=false;}
+    else {$a=$m['albums'][$q['album']]??null; $t=$a['tracks'][$q['track']]??null;}
     if (!$t) $fail(404);
     $purpose=$q['purpose']??'stream'; if (!in_array($purpose,['stream','download'],true)) $fail(400);
     $allowed=echo_allowed($m,$a,$t);
@@ -40,8 +44,8 @@ function echo_delivery(string $private,?array $who): void {
     if (isset($q['action']) || count($q)!==6 || !preg_match('/\A[0-9]{10}\z/D',$q['expires']??'') || !preg_match('/\A[a-f0-9]{64}\z/D',$q['sig']??'') || ($q['version']??'')!==$t['version']) $fail(403);
     $expires=(int)$q['expires']; if ($expires<time() || $expires>time()+600 || !hash_equals(echo_signature($key,$q['album'],$q['track'],$purpose,$t['version'],$expires),$q['sig'])) $fail(403);
     // Manifest is root-owned, but constrain even its filenames and resolve symlinks defensively.
-    if (!preg_match('/\A[a-z0-9-]+\/[a-z0-9-]+\.mp3\z/D',$t['file'])) $fail(503);
-    $path=realpath($private.'/audio/'.$t['file']);$base=realpath($private.'/audio').'/';
+    if (!$own && !preg_match('/\A[a-z0-9-]+\/[a-z0-9-]+\.mp3\z/D',$t['file'])) $fail(503);
+    $path=realpath($own?$t['path']:$private.'/audio/'.$t['file']);$base=realpath($private.($own?'/state/listener/audio':'/audio')).'/';
     if (!$path || !str_starts_with($path,$base) || !is_file($path)) $fail(404);
     $f=fopen($path,'rb');if (!$f) $fail(503);$n=fstat($f)['size'];$start=0;$end=$n-1;
     header('Accept-Ranges: bytes');header('Content-Type: audio/mpeg');
